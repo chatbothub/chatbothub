@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>Admin HQ | DB 관리</title>
+    <style>
+        body { font-family: sans-serif; background: #f1f5f9; padding: 2rem; }
+        .card { background: white; border-radius: 15px; padding: 1.5rem; box-shadow: 0 4px 6px rgba(0,0,0,0.1); margin-bottom: 20px; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 12px; border-bottom: 1px solid #eee; text-align: left; }
+        .btn { padding: 5px 10px; cursor: pointer; border-radius: 5px; border: none; }
+        .btn-red { background: #ef4444; color: white; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h2>👥 사용자 관리</h2>
+    <table>
+        <thead><tr><th>상태</th><th>ID</th><th>연락처</th><th>봇</th><th>관리</th></tr></thead>
+        <tbody id="user-table"></tbody>
+    </table>
+</div>
+
+<div class="card">
+    <h2>📝 게시글 관리</h2>
+    <table>
+        <thead><tr><th>작성자</th><th>제목</th><th>관리</th></tr></thead>
+        <tbody id="post-table"></tbody>
+    </table>
+</div>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+    import { getFirestore, collection, getDocs, updateDoc, doc, deleteDoc, query, orderBy } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+        apiKey: "AIzaSyDoBlyYAcm4s7ws4ZC90QzS3oy0Cy3bNxU",
+        authDomain: "bothub-pro.firebaseapp.com",
+        projectId: "bothub-pro",
+        storageBucket: "bothub-pro.firebasestorage.app",
+        messagingSenderId: "227696023684",
+        appId: "1:227696023684:web:f5e0b766b610122a108ad1",
+        measurementId: "G-17B4LDT07G"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    async function loadAll() {
+        // 사용자 로드
+        const uSnap = await getDocs(collection(db, "users"));
+        const uTable = document.getElementById('user-table');
+        uTable.innerHTML = "";
+        uSnap.forEach(d => {
+            const u = d.data();
+            uTable.innerHTML += `<tr>
+                <td>${u.status}</td>
+                <td>${u.id}</td>
+                <td>${u.phone}</td>
+                <td>${u.bots.length}</td>
+                <td>
+                    <button class="btn" onclick="updateStatus('${d.id}', '${u.status}')">상태변경</button>
+                    <button class="btn btn-red" onclick="deleteItem('users', '${d.id}')">삭제</button>
+                </td>
+            </tr>`;
+        });
+
+        // 게시글 로드
+        const pSnap = await getDocs(query(collection(db, "posts"), orderBy("time", "desc")));
+        const pTable = document.getElementById('post-table');
+        pTable.innerHTML = "";
+        pSnap.forEach(d => {
+            const p = d.data();
+            pTable.innerHTML += `<tr>
+                <td>${p.author}</td>
+                <td>${p.title}</td>
+                <td><button class="btn btn-red" onclick="deleteItem('posts', '${d.id}')">삭제</button></td>
+            </tr>`;
+        });
+    }
+
+    window.updateStatus = async (did, cur) => {
+        const next = cur === 'active' ? 'suspended' : 'active';
+        await updateDoc(doc(db, "users", did), { status: next });
+        loadAll();
+    };
+
+    window.deleteItem = async (col, did) => {
+        if(confirm("삭제하시겠습니까?")) {
+            await deleteDoc(doc(db, col, did));
+            loadAll();
+        }
+    };
+
+    window.onload = loadAll;
+</script>
+</body>
+</html>

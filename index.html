@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BotHub Pro | AI & Community</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+    <style>
+        @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css');
+        :root { --primary: #6366f1; --bg: #f8fafc; --card: #ffffff; --text: #1e293b; --sub: #64748b; }
+        body { font-family: 'Pretendard', sans-serif; background: var(--bg); color: var(--text); margin: 0; }
+        nav { background: rgba(255,255,255,0.9); backdrop-filter: blur(10px); position: sticky; top: 0; z-index: 100; border-bottom: 1px solid #e2e8f0; padding: 0.8rem 2rem; display: none; align-items: center; justify-content: space-between; }
+        .nav-links { display: flex; gap: 20px; list-style: none; margin: 0; padding: 0; }
+        .nav-links li { cursor: pointer; font-weight: 600; color: var(--sub); transition: 0.2s; }
+        .nav-links li:hover, .nav-links li.active { color: var(--primary); }
+        .container { max-width: 900px; margin: 2rem auto; padding: 0 20px; }
+        .card { background: var(--card); border-radius: 20px; padding: 2rem; box-shadow: 0 4px 15px rgba(0,0,0,0.05); border: 1px solid #f1f5f9; margin-bottom: 20px; }
+        .page { display: none; }
+        .active-page { display: block; animation: fadeIn 0.3s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        input, textarea { width: 100%; padding: 12px; border: 1.5px solid #e2e8f0; border-radius: 12px; margin-bottom: 10px; box-sizing: border-box; font-family: inherit; }
+        .btn { padding: 12px 20px; border-radius: 10px; border: none; font-weight: 700; cursor: pointer; transition: 0.2s; display: flex; align-items: center; justify-content: center; gap: 8px; }
+        .btn-primary { background: var(--primary); color: white; width: 100%; }
+        .code-area { background: #0f172a; color: #f8fafc; padding: 1.5rem; border-radius: 12px; font-family: monospace; white-space: pre-wrap; outline: none; min-height: 200px; }
+        .post-card { border-left: 5px solid var(--primary); }
+    </style>
+</head>
+<body>
+
+<nav id="top-nav">
+    <div style="font-weight: 900; color: var(--primary); font-size: 1.3rem;">BotHub Pro</div>
+    <ul class="nav-links">
+        <li class="active" onclick="showPage('list-page')">내 스크립트</li>
+        <li onclick="showPage('editor-page')">AI 생성기</li>
+        <li onclick="showPage('community-page')">커뮤니티</li>
+        <li onclick="showPage('settings-page')">설정</li>
+    </ul>
+    <button class="btn" style="width: auto; font-size: 13px;" onclick="location.reload()">로그아웃</button>
+</nav>
+
+<div class="container">
+    <div id="auth-page" class="page active-page">
+        <div class="card" style="max-width: 400px; margin: 5rem auto;">
+            <h2 id="auth-title" style="text-align: center;">Welcome</h2>
+            <div id="reg-fields" style="display: none;">
+                <div style="display: flex; gap: 5px;">
+                    <input type="email" id="reg-email" placeholder="이메일">
+                    <button class="btn btn-primary" style="width: 80px;" onclick="sendVerify()">인증</button>
+                </div>
+                <input type="text" id="reg-code" placeholder="인증코드" style="display: none;">
+                <input type="tel" id="reg-phone" placeholder="휴대폰 번호 (- 제외)">
+                <div style="background: #f1f5f9; padding: 10px; border-radius: 10px; font-size: 12px; margin-bottom: 10px;">
+                    <strong>[필수] 개인정보 동의</strong><br>수집항목: 아이디,이메일,연락처<br>보유기간: 탈퇴 시 즉시 파기
+                </div>
+                <label style="font-size: 13px;"><input type="checkbox" id="reg-agree"> 위 약관에 동의합니다.</label>
+            </div>
+            <input type="text" id="auth-id" placeholder="아이디">
+            <input type="password" id="auth-pw" placeholder="비밀번호">
+            <button class="btn btn-primary" onclick="handleAuth()">진행하기</button>
+            <p id="toggle-auth" style="text-align: center; color: var(--primary); cursor: pointer; font-size: 14px; margin-top: 15px;" onclick="toggleAuth()">신규 회원가입</p>
+        </div>
+    </div>
+
+    <div id="list-page" class="page">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+            <h2>내 스크립트 보관함</h2>
+            <button class="btn btn-primary" style="width: auto;" onclick="showPage('editor-page')">신규 제작</button>
+        </div>
+        <div id="script-list"></div>
+    </div>
+
+    <div id="editor-page" class="page">
+        <div class="card">
+            <h3>AI 코드 생성기</h3>
+            <textarea id="ai-prompt" style="height: 100px;" placeholder="어떤 기능을 가진 봇을 만들까요?"></textarea>
+            <button class="btn btn-primary" onclick="runAI()"><i class="fa fa-bolt"></i> 생성 요청</button>
+            <hr style="margin: 20px 0; border: 0.5px solid #eee;">
+            <input type="text" id="bot-title" placeholder="스크립트 제목">
+            <div class="code-area" id="bot-code" contenteditable="true"></div>
+            <button class="btn btn-primary" style="margin-top: 15px; background: #10b981;" onclick="saveBot()">서버에 저장</button>
+        </div>
+    </div>
+
+    <div id="community-page" class="page">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+            <h2>자유 게시판</h2>
+            <button class="btn btn-primary" style="width: auto;" onclick="togglePostBox()">글쓰기</button>
+        </div>
+        <div id="post-box" class="card" style="display: none; border: 2px solid var(--primary);">
+            <input type="text" id="post-title" placeholder="제목">
+            <textarea id="post-content" style="height: 120px;" placeholder="내용을 입력하세요."></textarea>
+            <button class="btn btn-primary" onclick="writePost()">등록</button>
+        </div>
+        <div id="community-list"></div>
+    </div>
+
+    <div id="settings-page" class="page">
+        <div class="card">
+            <h3>환경 설정</h3>
+            <label style="font-size: 13px;">Gemini API Key</label>
+            <input type="password" id="user-api-key" placeholder="API 키를 입력하세요">
+            <button class="btn btn-primary" onclick="saveSettings()">저장</button>
+        </div>
+    </div>
+</div>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+    import { getFirestore, collection, addDoc, getDocs, query, where, updateDoc, doc, orderBy } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+    // Firebase 설정 (본인의 정보로 교체)
+    const firebaseConfig = {
+        apiKey: "AIzaSyDoBlyYAcm4s7ws4ZC90QzS3oy0Cy3bNxU",
+        authDomain: "bothub-pro.firebaseapp.com",
+        projectId: "bothub-pro",
+        storageBucket: "bothub-pro.firebasestorage.app",
+        messagingSenderId: "227696023684",
+        appId: "1:227696023684:web:f5e0b766b610122a108ad1",
+        measurementId: "G-17B4LDT07G"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    emailjs.init("PktP88To_uEhNRuFE");
+
+    let isRegister = false;
+    let currentUser = null;
+    let sentCode = null;
+
+    // 페이지 전환
+    window.showPage = (id) => {
+        document.querySelectorAll('.page').forEach(p => p.classList.remove('active-page'));
+        document.getElementById(id).classList.add('active-page');
+        document.querySelectorAll('.nav-links li').forEach(li => li.classList.remove('active'));
+        if(id === 'community-page') loadPosts();
+        if(id === 'list-page') renderBots();
+    };
+
+    window.toggleAuth = () => {
+        isRegister = !isRegister;
+        document.getElementById('auth-title').innerText = isRegister ? "Sign Up" : "Welcome";
+        document.getElementById('reg-fields').style.display = isRegister ? "block" : "none";
+        document.getElementById('toggle-auth').innerText = isRegister ? "이미 계정이 있나요? 로그인" : "신규 회원가입";
+    };
+
+    window.sendVerify = async () => {
+        const email = document.getElementById('reg-email').value;
+        sentCode = Math.floor(100000 + Math.random() * 900000).toString();
+        await emailjs.send("service_lcw5nc5", "auth_code_template", { to_email: email, passcode: sentCode });
+        alert("인증번호 전송됨");
+        document.getElementById('reg-code').style.display = "block";
+    };
+
+    window.handleAuth = async () => {
+        const id = document.getElementById('auth-id').value;
+        const pw = document.getElementById('auth-pw').value;
+        if(isRegister) {
+            if(document.getElementById('reg-code').value !== sentCode) return alert("인증번호 오류");
+            if(!document.getElementById('reg-agree').checked) return alert("동의 필수");
+            await addDoc(collection(db, "users"), { id, pw, phone: document.getElementById('reg-phone').value, email: document.getElementById('reg-email').value, status: 'active', bots: [], apiKey: '' });
+            alert("가입 완료"); location.reload();
+        } else {
+            const q = query(collection(db, "users"), where("id", "==", id), where("pw", "==", pw));
+            const snap = await getDocs(q);
+            if(snap.empty) return alert("정보 불일치");
+            const user = snap.docs[0].data();
+            if(user.status === 'suspended') return alert("차단된 계정");
+            currentUser = { docId: snap.docs[0].id, ...user };
+            document.getElementById('top-nav').style.display = 'flex';
+            document.getElementById('auth-page').style.display = 'none';
+            document.getElementById('user-api-key').value = currentUser.apiKey;
+            showPage('list-page');
+        }
+    };
+
+    // 스크립트 저장
+    window.saveBot = async () => {
+        const title = document.getElementById('bot-title').value;
+        const code = document.getElementById('bot-code').innerText;
+        currentUser.bots.push({ title, code, id: Date.now() });
+        await updateDoc(doc(db, "users", currentUser.docId), { bots: currentUser.bots });
+        alert("저장됨"); showPage('list-page');
+    };
+
+    function renderBots() {
+        const list = document.getElementById('script-list');
+        list.innerHTML = currentUser.bots.map(b => `<div class="card"><strong>${b.title}</strong></div>`).join('');
+    }
+
+    // 커뮤니티 기능
+    window.togglePostBox = () => {
+        const box = document.getElementById('post-box');
+        box.style.display = box.style.display === 'none' ? 'block' : 'none';
+    };
+
+    window.writePost = async () => {
+        await addDoc(collection(db, "posts"), {
+            title: document.getElementById('post-title').value,
+            content: document.getElementById('post-content').value,
+            author: currentUser.id,
+            time: Date.now()
+        });
+        alert("게시됨");
+        document.getElementById('post-title').value = "";
+        document.getElementById('post-content').value = "";
+        togglePostBox();
+        loadPosts();
+    };
+
+    async function loadPosts() {
+        const container = document.getElementById('community-list');
+        const snap = await getDocs(query(collection(db, "posts"), orderBy("time", "desc")));
+        container.innerHTML = "";
+        snap.forEach(d => {
+            const p = d.data();
+            container.innerHTML += `<div class="card post-card">
+                <small style="color:var(--primary)">@${p.author}</small>
+                <h3>${p.title}</h3>
+                <p style="white-space:pre-wrap;">${p.content}</p>
+            </div>`;
+        });
+    }
+
+    window.runAI = async () => {
+        if(!currentUser.apiKey) return alert("설정에서 API키를 입력하세요");
+        const prompt = document.getElementById('ai-prompt').value;
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-pro:generateContent?key=${currentUser.apiKey}`, {
+            method: 'POST', body: JSON.stringify({ contents: [{ parts: [{ text: prompt + "에 대한 카카오톡 챗봇 자바스크립트 코드만" }] }] })
+        });
+        const data = await res.json();
+        document.getElementById('bot-code').innerText = data.candidates[0].content.parts[0].text;
+    };
+
+    window.saveSettings = async () => {
+        const key = document.getElementById('user-api-key').value;
+        await updateDoc(doc(db, "users", currentUser.docId), { apiKey: key });
+        currentUser.apiKey = key; alert("설정 저장됨");
+    };
+</script>
+</body>
+</html>
